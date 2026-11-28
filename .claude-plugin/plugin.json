@@ -1,7 +1,7 @@
 {
   "name": "interactive-learning-studio",
   "displayName": "Interactive Learning Studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Turn supplied course materials or any learning topic into a downloadable, offline-capable interactive HTML learning website with quizzes, flashcards, active recall, matching practice and progress tracking.",
   "author": {
     "name": "Creaitive Studio",
