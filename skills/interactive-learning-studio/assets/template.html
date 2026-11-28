@@ -285,6 +285,33 @@ dialog::backdrop{background:rgba(16,24,36,.45)}
 .ask-msg:empty{display:none}
 .ask-note{margin:.6rem 0 0;font-size:.85rem;color:var(--ink-faint)}
 
+/* side chat: select text anywhere, ask about it beside the page */
+:root{--side-w:25rem}
+.top-lbl{white-space:nowrap}
+.sel-ask{position:absolute;z-index:16;display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .85rem;border-radius:999px;border:1px solid var(--pen);background:var(--pen);color:var(--on-pen);font-weight:600;font-size:.9rem;line-height:1.3;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px -6px rgba(16,24,36,.55);-webkit-user-select:none;user-select:none}
+.sel-ask:hover{background:var(--pen-strong);border-color:var(--pen-strong)}
+.sel-ask svg{width:1rem;height:1rem;flex:none}
+.side{position:fixed;top:0;right:0;bottom:0;z-index:15;width:min(var(--side-w),100%);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--rule);box-shadow:-14px 0 36px -20px rgba(16,24,36,.45);animation:side-in .18s ease-out}
+@keyframes side-in{from{transform:translateX(1.5rem);opacity:0}to{transform:none;opacity:1}}
+.side-head{display:flex;align-items:center;gap:.4rem;min-height:3.5rem;padding:.5rem .6rem .5rem 1rem;border-bottom:1px solid var(--rule)}
+.side-head h2{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;font-size:1.1rem}
+.side-head h2:focus{outline:none}
+.side-head h2 svg{width:1.15rem;height:1.15rem;color:var(--pen);flex:none}
+.side-head .btn.link{min-height:2.5rem}
+.side-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem}
+.side-label{font:600 .78rem/1.2 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint);margin:0 0 .5rem}
+.side-quotes{display:grid;gap:.5rem}
+.side-quote{position:relative;margin:0;padding:.55rem 2.6rem .55rem .85rem;border-left:3px solid var(--hl);border-radius:0 6px 6px 0;background:var(--surface-2)}
+.side-quote blockquote{margin:0;font:1rem/1.5 var(--serif);white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.side-quote figcaption{margin-top:.3rem;font-size:.8rem;color:var(--ink-faint)}
+.side-x{position:absolute;top:.3rem;right:.3rem;min-width:2rem;height:2rem;padding:0;border-color:transparent;font-size:.85rem}
+.side-hint{margin:.6rem 0 0;font-size:.9rem;color:var(--ink-faint)}
+.side .ask-log:not(:empty){margin:1rem 0 0;padding-top:1rem;border-top:1px solid var(--rule)}
+.side-foot{padding:.75rem 1rem 1rem;border-top:1px solid var(--rule);background:var(--surface)}
+.side textarea{min-height:3.25rem;height:4.25rem}
+.side .ask-note{font-size:.8rem}
+@media (min-width:1100px){body.side-open{padding-right:var(--side-w)}}
+
 @media (max-width:640px){
   main{padding-top:1.25rem}
   .card{padding:1.1rem 1rem 1.2rem 2.1rem}
@@ -304,13 +331,14 @@ dialog::backdrop{background:rgba(16,24,36,.45)}
   .prompt{font-size:1.15rem}
   .ask{padding:.9rem}
   .ask-q{max-width:92%}
+  .top-lbl{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
 @media print{
-  .top,.tabs,footer,.actions,.lesson-foot,.ask{display:none}
-  body{background:#fff}
+  .top,.tabs,footer,.actions,.lesson-foot,.ask,.side,.sel-ask{display:none!important}
+  body{background:#fff;padding-right:0!important}
 }
 </style>
 </head>
@@ -320,6 +348,7 @@ dialog::backdrop{background:rgba(16,24,36,.45)}
   <a class="brand" id="brand" href="#/"></a>
   <button class="icon-btn" id="themeBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   <button class="icon-btn" id="progressBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span id="progressLabel"></span></button>
+  <button class="icon-btn" id="askBtn" type="button" hidden aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="top-lbl" id="askLabel"></span></button>
 </div></header>
 <main id="main" tabindex="-1"><div class="wrap" id="app"></div></main>
 <footer><div class="wrap"><span id="footA"></span><span id="footB"></span></div></footer>
@@ -361,7 +390,10 @@ askRefused:"Claude couldn’t answer that. Try asking it another way.",askEmpty:
 askFailed:"The answer was interrupted. Try again.",askCut:"The answer was cut short. Ask for less at a time.",askExplanation:"Explanation",askMyQuestion:"My question",
 askIntro:"I’m studying with a self-study site and have a question about the material below. Please base your answer on it, tell me if you use anything it doesn’t contain, and keep it short.",
 askSuggestQuiz:["Why is this the right answer?","Explain it more simply","Give me a similar question"],askSuggestItem:["Explain this more simply","Give me an example","How can I remember this?"],
-askSuggestLesson:["Summarise this lesson","Explain the hardest part simply","Ask me a question to check I understand"]},
+askSuggestLesson:["Summarise this lesson","Explain the hardest part simply","Ask me a question to check I understand"],
+askSelAdd:"Add to chat",askSelected:"Selected text",askSelHint:"Select text anywhere on the page to ask about it. Until you do, Claude sees the page you are on.",askSelMore:"Select more text on the page to add it here.",
+askSelMax:"You can add up to {n} passages. Remove one to add another.",askSelDup:"That text is already in the chat.",askRemove:"Remove this passage",askNew:"New chat",askSelHeading:"Text I selected on the page",
+askSuggestSel:["Explain this more simply","Give me an example","Ask me a question about this"]},
 el:{contents:"Περιεχόμενα",moduleN:"Ενότητα {n}",ofModules:"Ενότητα {n} από {total}",lesson:"Μάθημα",quiz:"Κουίζ",cards:"Κάρτες",recall:"Ανάκληση",match:"Αντιστοίχιση",
 today:"Σήμερα",dueN:"{n} στοιχεία είναι για επανάληψη.",dueOne:"1 στοιχείο είναι για επανάληψη.",dueNone:"Δεν υπάρχει τίποτα για επανάληψη αυτή τη στιγμή.",dueHint:"Ό,τι εξασκείτε επιστρέφει εδώ με πρόγραμμα, λίγο πριν το ξεχάσετε.",
 newHere:"Ξεκινήστε από το πρώτο μάθημα και μετά εξασκηθείτε. Ό,τι απαντάτε λάθος επιστρέφει νωρίτερα.",
@@ -390,7 +422,10 @@ askRefused:"Το Claude δεν μπόρεσε να απαντήσει. Δοκι�
 askFailed:"Η απάντηση διακόπηκε. Δοκιμάστε ξανά.",askCut:"Η απάντηση κόπηκε. Ζητήστε λιγότερα κάθε φορά.",askExplanation:"Επεξήγηση",askMyQuestion:"Η ερώτησή μου",
 askIntro:"Μελετώ με μια ιστοσελίδα αυτοδιδασκαλίας και έχω μια ερώτηση για το παρακάτω υλικό. Βάσισε την απάντησή σου σε αυτό, πες μου αν χρησιμοποιείς κάτι που δεν περιέχει και κράτα την απάντηση σύντομη.",
 askSuggestQuiz:["Γιατί αυτή είναι η σωστή απάντηση;","Εξήγησέ το πιο απλά","Κάνε μου μια παρόμοια ερώτηση"],askSuggestItem:["Εξήγησέ το πιο απλά","Δώσε μου ένα παράδειγμα","Πώς να το θυμάμαι;"],
-askSuggestLesson:["Κάνε μια σύνοψη του μαθήματος","Εξήγησε απλά το πιο δύσκολο σημείο","Κάνε μου μια ερώτηση για να δω αν κατάλαβα"]}
+askSuggestLesson:["Κάνε μια σύνοψη του μαθήματος","Εξήγησε απλά το πιο δύσκολο σημείο","Κάνε μου μια ερώτηση για να δω αν κατάλαβα"],
+askSelAdd:"Προσθήκη στη συνομιλία",askSelected:"Επιλεγμένο κείμενο",askSelHint:"Επιλέξτε κείμενο οπουδήποτε στη σελίδα για να ρωτήσετε γι’ αυτό. Μέχρι τότε, το Claude βλέπει τη σελίδα στην οποία βρίσκεστε.",askSelMore:"Επιλέξτε κι άλλο κείμενο στη σελίδα για να το προσθέσετε εδώ.",
+askSelMax:"Μπορείτε να προσθέσετε έως {n} αποσπάσματα. Αφαιρέστε ένα για να προσθέσετε άλλο.",askSelDup:"Αυτό το κείμενο υπάρχει ήδη στη συνομιλία.",askRemove:"Αφαίρεση αυτού του αποσπάσματος",askNew:"Νέα συνομιλία",askSelHeading:"Κείμενο που επέλεξα στη σελίδα",
+askSuggestSel:["Εξήγησέ το πιο απλά","Δώσε μου ένα παράδειγμα","Κάνε μου μια ερώτηση πάνω σε αυτό"]}
 };
 
 /* ---------- data ---------- */
@@ -500,6 +535,7 @@ document.addEventListener("keydown",function(e){
   if(!keyHandler||e.altKey||e.ctrlKey||e.metaKey)return;
   var tg=e.target&&e.target.tagName;if(tg==="TEXTAREA"||tg==="INPUT"||tg==="SELECT")return;
   if(document.getElementById("dlg").open)return;
+  if(e.target&&e.target.closest&&e.target.closest(".side"))return;
   keyHandler(e);
 });
 function tlist(k){var v=S[k];return Array.isArray(v)?v:STRINGS.en[k];}
@@ -567,6 +603,7 @@ function tutorRules(cx){
     "- Keep answers short (about 150 words) unless the learner asks for more. Explain the reasoning instead of only repeating the answer.\n"+
     "- Base your answers on this material. If a question goes beyond it, say so, then answer from general knowledge. Never invent sources or page numbers.\n"+
     "- In the material, \"✓\" marks a correct option, \"←\" marks the learner's own choice, and \"☑\" marks a key point the learner says they covered.\n"+
+    (cx.sel?"- The learner selected the passages under \""+t("askSelHeading")+"\" on the page. Focus on those; use the lesson only as background.\n":"")+
     "- If the learner asks you to quiz them, ask one question at a time and wait for their answer.\n"+
     "- Reply in the language the learner writes in.\n"+
     "- Plain text only. **Bold** and simple lists that start with \"- \" are fine; no headings, tables or code blocks.\n\n"+
@@ -598,8 +635,10 @@ function richText(el,text){
   });
   flush();
 }
-function askPanel(title,chips,getCx){
-  var turns=[],busy=false,mode=null,ctl=null;
+/* The conversation engine shared by the inline panels and the side chat. With o.local the
+   conversation has its own Stop and is not cut off when the learner moves to another page. */
+function askCore(chips,getCx,o){
+  o=o||{};var turns=[],busy=false,mode=null,ctl=null,epoch=0,grow=o.onGrow||function(){};
   var log=h("div",{class:"ask-log","aria-live":"polite"});
   var ta=h("textarea",{rows:"2",placeholder:t("askPlaceholder"),"aria-label":t("askPlaceholder")});
   var sendB=h("button",{class:"btn",type:"button",disabled:true,onclick:function(){ask(ta.value);}},t("askSend"));
@@ -609,7 +648,6 @@ function askPanel(title,chips,getCx){
   var inRow=h("div",{class:"ask-row",hidden:true},sendB,stopB),outRow=h("div",{class:"ask-row",hidden:true},goA,copyB);
   var msg=h("p",{class:"ask-msg",role:"status"}),note=h("p",{class:"ask-note"}),chipRow=h("div",{class:"ask-chips"});
   chips.forEach(function(c){chipRow.appendChild(h("button",{class:"chip",type:"button",onclick:function(){if(mode==="inline")ask(c);else{ta.value=c;sync();ta.focus();}}},c));});
-  var panel=h("section",{class:"ask",hidden:true,"aria-label":title},h("h3",null,icon(CHAT_ICON),title),log,chipRow,ta,inRow,outRow,msg,note);
   function setMode(m){mode=m;inRow.hidden=m!=="inline";outRow.hidden=m!=="out";note.textContent=m==="inline"?t("askNote"):t("askOutNote");sync();}
   function sync(){var q=ta.value.trim();sendB.disabled=busy||!q;goA.href=q&&mode==="out"?outUrl(getCx(),q):CLAUDE_NEW;}
   function setBusy(b){busy=b;stopB.hidden=!b;log.setAttribute("aria-busy",b?"true":"false");Array.prototype.forEach.call(chipRow.children,function(c){c.disabled=b;});sync();}
@@ -624,35 +662,162 @@ function askPanel(title,chips,getCx){
     getSample().then(function(s){if(s&&!sampleOff)run(s,q);else{setMode("out");ta.value=q;sync();ta.focus();}});
   }
   function run(s,q){
-    var cx=getCx();msg.textContent="";turns.push({role:"user",content:q});
+    var cx=getCx(),ep=epoch;msg.textContent="";turns.push({role:"user",content:q});
     var qEl=h("div",{class:"ask-q"},q),aEl=h("div",{class:"ask-a is-wait"},t("askThinking"));
-    log.appendChild(qEl);log.appendChild(aEl);ta.value="";
-    stopAsk();var my=new AbortController();ctl=my;askCtl=my;setBusy(true);
+    log.appendChild(qEl);log.appendChild(aEl);ta.value="";grow(true);
+    if(!o.local)stopAsk();
+    var my=new AbortController();ctl=my;if(!o.local)askCtl=my;setBusy(true);
     var input=[{role:"user",content:tutorRules(cx)}].concat(turns.slice(-9));
-    var opts={signal:my.signal,onText:function(u){aEl.classList.remove("is-wait");richText(aEl,u.text);}};
+    var opts={signal:my.signal,onText:function(u){if(ep!==epoch)return;aEl.classList.remove("is-wait");richText(aEl,u.text);grow(false);}};
     if(turns.length>1)opts.cache=false;
     var p;try{p=Promise.resolve(s(input,opts));}catch(e){p=Promise.reject(e);}
     p.then(function(r){
-      var txt=r&&r.text?String(r.text):"";aEl.classList.remove("is-wait");richText(aEl,txt);turns.push({role:"assistant",content:txt});
+      if(ep!==epoch)return;
+      var txt=r&&r.text?String(r.text):"";aEl.classList.remove("is-wait");richText(aEl,txt);turns.push({role:"assistant",content:txt});grow(false);
       if(r&&r.truncated)msg.textContent=t("askCut");
     },function(e){
+      if(ep!==epoch)return;
       var code=(e&&e.code)||"upstream_error",kept=code!=="refused"&&e&&typeof e.text==="string"&&e.text.trim()?e.text:"";
       if(kept){aEl.classList.remove("is-wait");richText(aEl,kept);turns.push({role:"assistant",content:kept});if(code==="cancelled")aEl.appendChild(h("p",{class:"ask-note"},t("askStopped")));}
       else{turns.pop();qEl.remove();aEl.remove();if(!ta.value)ta.value=q;}
       if(ASK_OFF.indexOf(code)>=0){sampleOff=true;setMode("out");msg.textContent=t("askUnavailable");}
       else if(code!=="cancelled")msg.textContent=t(ASK_ERR[code]||"askFailed");
-    }).then(function(){if(askCtl===my)askCtl=null;if(ctl===my)ctl=null;setBusy(false);});
+    }).then(function(){if(askCtl===my)askCtl=null;if(ctl===my){ctl=null;setBusy(false);}});
   }
+  function ready(){if(!mode)getSample().then(function(s){if(!mode)setMode(s&&!sampleOff?"inline":"out");});}
+  function reset(){epoch++;var c=ctl;ctl=null;if(c){if(askCtl===c)askCtl=null;try{c.abort();}catch(e){}}turns=[];log.textContent="";msg.textContent="";ta.value="";setBusy(false);}
+  return{log:log,chipRow:chipRow,ta:ta,inRow:inRow,outRow:outRow,msg:msg,note:note,ready:ready,reset:reset,sync:sync,
+    started:function(){return turns.length>0||busy;}};
+}
+function askPanel(title,chips,getCx){
+  var c=askCore(chips,getCx);
+  var panel=h("section",{class:"ask",hidden:true,"aria-label":title},h("h3",null,icon(CHAT_ICON),title),c.log,c.chipRow,c.ta,c.inRow,c.outRow,c.msg,c.note);
   var btn=h("button",{class:"btn link ask-open",type:"button","aria-expanded":"false",onclick:function(){
     var open=panel.hidden;panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
     if(!open)return;
-    if(!mode)getSample().then(function(s){if(!mode)setMode(s&&!sampleOff?"inline":"out");});
-    ta.focus({preventScroll:true});panel.scrollIntoView({block:"nearest"});
+    c.ready();c.ta.focus({preventScroll:true});panel.scrollIntoView({block:"nearest"});
   }},icon(CHAT_ICON),t("askClaude"));
   return{button:btn,panel:panel};
 }
 function addAsk(actions,holder,chips,getCx){
   if(!ASK)return;var a=askPanel(t("askAboutItem"),chips,getCx);actions.appendChild(a.button);holder.appendChild(a.panel);
+}
+
+/* ---------- side chat ----------
+   Select text anywhere in the course and choose "Ask Claude" beside it (or the header
+   button) to open a chat next to the page with that text as its context. More selections
+   can be added while it is open; with none, the chat uses the page the learner is on.
+   The chat stays open across pages and lives in memory only. */
+var curModule=null,curPlace="",side=null,SEL_MAX=8;
+function normText(s){return String(s).replace(/ /g," ").replace(/[ \t\f\v]+/g," ").replace(/ *\n */g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
+function placeLabel(m){return(m?t("moduleN",{n:m._n})+": "+m.title:C.title)+(curPlace?" · "+curPlace:"");}
+function outlineText(){
+  return[C.subtitle,C.description].filter(Boolean).concat([t("contents")+":\n"+MODS.map(function(m){return m._n+". "+m.title+(m.summary?": "+m.summary:"");}).join("\n")]).join("\n\n");
+}
+function readSel(){
+  var s=window.getSelection&&window.getSelection();
+  if(!s||s.isCollapsed||!s.rangeCount)return null;
+  var ae=document.activeElement,tg=ae&&ae.tagName;if(tg==="TEXTAREA"||tg==="INPUT")return null;
+  var r=s.getRangeAt(0);if(!app.contains(r.commonAncestorContainer))return null;
+  var txt=normText(s.toString());if(txt.length<2)return null;
+  var n=r.startContainer;if(n&&n.nodeType!==1)n=n.parentNode;
+  var host=n&&n.closest?n.closest("[data-module]"):null,m=(host&&modById(host.getAttribute("data-module")))||curModule;
+  return{text:clip(txt,4000),module:m,where:placeLabel(m),range:r};
+}
+function hasSel(){var s=window.getSelection&&window.getSelection();return !!(s&&!s.isCollapsed&&String(s).trim());}
+function clearSel(){var s=window.getSelection&&window.getSelection();if(s)try{s.removeAllRanges();}catch(e){}}
+function quoted(s){return s.split("\n").map(function(l){return "> "+l;}).join("\n");}
+function sideChat(topBtn){
+  var ex=[],back=null,scroll=h("div",{class:"side-scroll"});
+  var core=askCore(tlist("askSuggestSel"),cx,{local:true,onGrow:function(force){if(force||scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<160)scroll.scrollTop=scroll.scrollHeight;}});
+  var label=h("h3",{class:"side-label",hidden:true},t("askSelected")),quotes=h("div",{class:"side-quotes"}),hint=h("p",{class:"side-hint"});
+  add(scroll,[label,quotes,hint,core.log]);
+  var el=h("aside",{class:"side",id:"side",hidden:true,"aria-labelledby":"sideH"},
+    h("div",{class:"side-head"},h("h2",{id:"sideH",tabindex:"-1"},icon(CHAT_ICON),t("askClaude")),
+      h("button",{class:"btn link side-new",type:"button",onclick:fresh},t("askNew")),
+      h("button",{class:"icon-btn side-close",type:"button","aria-label":t("close"),title:t("close"),onclick:function(){close(true);}},"✕")),
+    scroll,h("div",{class:"side-foot"},core.chipRow,core.ta,core.inRow,core.outRow,core.msg,core.note));
+  el.addEventListener("keydown",function(e){if(e.key==="Escape"&&!e.isComposing){e.preventDefault();close(true);}});
+  document.body.appendChild(el);
+  function cx(){
+    if(!ex.length){var m=curModule;return m?{module:m,body:clip(lessonText(m),12000)}:{module:null,body:clip(outlineText(),12000)};}
+    var mods=[];ex.forEach(function(e){if(e.module&&mods.indexOf(e.module)<0)mods.push(e.module);});
+    var body=t("askSelHeading")+":\n\n"+ex.map(function(e,i){return "["+(i+1)+"] "+e.where+"\n"+quoted(e.text);}).join("\n\n");
+    var extra=mods.map(function(m){return(mods.length>1?askHead(m)+"\n":"")+lessonText(m);}).join("\n\n");
+    return{module:mods.length===1?mods[0]:null,body:clip(body,12000),extra:clip(extra,6000),sel:true};
+  }
+  function paint(){
+    quotes.textContent="";
+    ex.forEach(function(e){
+      quotes.appendChild(h("figure",{class:"side-quote"},h("blockquote",null,e.text),h("figcaption",null,e.where),
+        h("button",{class:"icon-btn side-x",type:"button","aria-label":t("askRemove"),title:t("askRemove"),onclick:function(){ex.splice(ex.indexOf(e),1);paint();core.ta.focus();}},"✕")));
+    });
+    label.hidden=!ex.length;hint.textContent=!ex.length?t("askSelHint"):ex.length<SEL_MAX?t("askSelMore"):"";core.sync();
+  }
+  function isOpen(){return !el.hidden;}
+  /* On touch screens a focused text box would raise the keyboard over the passage and chips. */
+  function focusIn(){var f=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches?el.querySelector("#sideH"):core.ta;try{f.focus({preventScroll:true});}catch(e){}}
+  function open(){
+    if(isOpen())return;
+    var a=document.activeElement;back=a&&a!==document.body&&!el.contains(a)?a:null;
+    el.hidden=false;document.body.classList.add("side-open");topBtn.setAttribute("aria-expanded","true");core.ready();
+  }
+  function close(restore){
+    if(!isOpen())return;
+    el.hidden=true;document.body.classList.remove("side-open");topBtn.setAttribute("aria-expanded","false");
+    if(restore){var b=back&&document.contains(back)&&back.offsetParent!==null?back:topBtn;try{b.focus({preventScroll:true});}catch(e){}}
+    back=null;
+  }
+  function addSel(s){
+    open();
+    if(ex.some(function(e){return e.text===s.text;}))toast(t("askSelDup"));
+    else if(ex.length>=SEL_MAX)toast(t("askSelMax",{n:SEL_MAX}));
+    else{ex.push({text:s.text,module:s.module,where:s.where});paint();var q=quotes.lastChild;if(q)q.scrollIntoView({block:"nearest"});}
+    focusIn();
+  }
+  function fresh(){core.reset();ex=[];paint();focusIn();}
+  paint();
+  return{add:addSel,open:function(){open();focusIn();},close:close,isOpen:isOpen,sync:core.sync,
+    started:function(){return ex.length>0||core.started();}};
+}
+function initSide(){
+  var top=document.getElementById("askBtn");
+  if(!ASK)return;
+  top.hidden=false;top.title=t("askClaude");top.setAttribute("aria-label",t("askClaude"));top.setAttribute("aria-controls","side");
+  document.getElementById("askLabel").textContent=t("askClaude");
+  side=sideChat(top);
+  var lbl=h("span"),cur=null,down=false,timer=0,pend=null;
+  var fab=h("button",{class:"sel-ask",type:"button",hidden:true,onclick:function(){var s=cur||readSel();hide();if(!s)return;clearSel();side.add(s);}},icon(CHAT_ICON),lbl);
+  fab.addEventListener("mousedown",function(e){e.preventDefault();});
+  document.body.appendChild(fab);
+  function hide(){fab.hidden=true;cur=null;}
+  function update(){
+    var s=readSel();if(!s)return hide();
+    var b=s.range.getBoundingClientRect();if(!b.width&&!b.height)return hide();
+    cur=s;lbl.textContent=side.started()?t("askSelAdd"):t("askClaude");fab.hidden=false;
+    var w=fab.offsetWidth,fh=fab.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight;
+    var rs=s.range.getClientRects(),last=rs.length?rs[rs.length-1]:b,y;
+    var coarse=!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);
+    if(!coarse&&b.top>=fh+12)y=b.top-fh-8;           /* above the selection */
+    else if(last.bottom+fh+12<=vh)y=last.bottom+10;  /* below it: phones show their own menu above */
+    else y=Math.max(8,Math.min(vh-fh-8,b.top-fh-8));
+    var x=Math.max(8,Math.min(vw-w-8,b.left+b.width/2-w/2));
+    fab.style.top=Math.round(y+window.scrollY)+"px";fab.style.left=Math.round(x+window.scrollX)+"px";
+  }
+  function later(ms){clearTimeout(timer);timer=setTimeout(function(){if(!down)update();},ms);}
+  document.addEventListener("selectionchange",function(){if(!down)later(200);});
+  document.addEventListener("pointerdown",function(e){if(fab.contains(e.target))return;down=true;hide();},true);
+  document.addEventListener("pointerup",function(){if(down){down=false;later(10);}},true);
+  document.addEventListener("pointercancel",function(){down=false;later(200);},true);
+  window.addEventListener("resize",function(){if(!fab.hidden)later(100);});
+  top.addEventListener("mousedown",function(e){e.preventDefault();});
+  top.addEventListener("pointerdown",function(){pend=readSel();});
+  top.addEventListener("click",function(){
+    var s=readSel()||pend;pend=null;
+    if(s){clearSel();hide();side.add(s);}
+    else if(side.isOpen())side.close(false);
+    else side.open();
+  });
 }
 
 /* ---------- item views ---------- */
@@ -710,7 +875,7 @@ function choiceView(item,ctx){
 
 function flashView(item,ctx){
   var r=rec(item.id),box=r?r.box:0,flipped=false;
-  var wrap=h("div",{class:"flip",role:"button",tabindex:"0","aria-label":t("showAnswer"),onclick:flip});
+  var wrap=h("div",{class:"flip",role:"button",tabindex:"0","aria-label":t("showAnswer"),onclick:function(){if(!hasSel())flip();}});
   var front=h("div",{class:"face card front"},h("div",{class:"card-top"},h("span",null,ctx.label||""),h("span",null,t("front"))),h("div",{class:"body"},inline(item.front)),h("div",{class:"face-hint"},t("flipHint")));
   var back=h("div",{class:"face card back","aria-hidden":"true"},h("div",{class:"card-top"},h("span",null,ctx.label||""),h("span",null,t("back"))),h("p",{class:"face-q"},inline(item.front)),h("div",{class:"body"},h("div",null,inline(item.back),srcLine(item.source))));
   wrap.appendChild(h("div",{class:"flip-inner"},front,back));
@@ -852,7 +1017,7 @@ function runSession(root,items,opt){
     var view=itemView(it,{label:opt.mixed&&m?m.title:"",last:i===items.length-1,
       grade:function(g){if(graded)return;graded=true;grade(it.id,g);results.push({item:it,g:g});},
       next:function(){i++;show();window.scrollTo({top:root.getBoundingClientRect().top+window.scrollY-90,behavior:"auto"});}});
-    root.appendChild(view);
+    view.setAttribute("data-module",it.module);root.appendChild(view);
     var pr=view.querySelector(".prompt")||view.querySelector(".flip");
     if(pr&&i>0){if(pr.classList.contains("flip"))pr.focus();else focusEl(pr);}
   }
@@ -922,7 +1087,7 @@ function moduleView(mid,tab){
   var b=BYMOD[m.id];
   if(!TABS.some(function(x){return x[0]===tab;}))tab="lesson";
   if(tab!=="lesson"&&!b[TABS.filter(function(x){return x[0]===tab;})[0][1]].length)tab="lesson";
-  P.last={m:m.id,tab:tab};save();
+  P.last={m:m.id,tab:tab};save();curModule=m;curPlace=t(tab);
   app.appendChild(h("nav",{class:"crumbs","aria-label":"breadcrumb"},h("a",{href:"#/"},t("contents")),h("span",{"aria-hidden":"true"},"/"),h("span",null,t("ofModules",{n:m._n,total:MODS.length}))));
   app.appendChild(h("div",{class:"mod-head"},h("h1",null,m.title),m.summary?h("p",{class:"lede"},inline(m.summary)):null));
   var tabs=h("nav",{class:"tabs","aria-label":m.title});
@@ -932,7 +1097,7 @@ function moduleView(mid,tab){
   });
   app.appendChild(tabs);
   var cur=tabs.querySelector("[aria-current=page]");if(cur&&tabs.scrollWidth>tabs.clientWidth)tabs.scrollLeft=Math.max(0,cur.offsetLeft-tabs.clientWidth/2+cur.offsetWidth/2);
-  var body=h("div");app.appendChild(body);
+  var body=h("div",{"data-module":m.id});app.appendChild(body);
   var back={backHref:"#/m/"+m.id,backLabel:t("backToModule")};
   if(tab==="lesson")return lessonView(m,body);
   if(tab==="quiz"){
@@ -989,7 +1154,7 @@ function reviewView(kind){
   if(kind==="due")ids=allIds().filter(isDue).sort(function(a,b){var ra=rec(a),rb=rec(b);return ra.due<rb.due?-1:ra.due>rb.due?1:ra.box-rb.box;}).slice(0,30);
   else if(kind==="weak")ids=shuffle(allIds().filter(isWeak)).slice(0,20);
   else ids=shuffle(allIds().filter(function(id){var it=ITEMS[id];return it.type!=="matching";})).slice(0,20);
-  var title=kind==="due"?t("reviewTitleDue"):kind==="weak"?t("reviewTitleWeak"):t("reviewTitleMixed");
+  var title=kind==="due"?t("reviewTitleDue"):kind==="weak"?t("reviewTitleWeak"):t("reviewTitleMixed");curPlace=title;
   app.appendChild(h("nav",{class:"crumbs"},h("a",{href:"#/"},t("contents"))));
   app.appendChild(h("div",{class:"mod-head"},h("h1",null,title)));
   var body=h("div");app.appendChild(body);
@@ -1048,18 +1213,20 @@ document.getElementById("footB").textContent=t("footerOffline");
 
 /* ---------- router ---------- */
 function route(){
-  stopAsk();keyHandler=null;app.textContent="";setActiveHeader();
+  stopAsk();keyHandler=null;app.textContent="";setActiveHeader();curModule=null;curPlace="";
   var parts=(location.hash||"#/").replace(/^#\/?/,"").split("/").filter(Boolean).map(decodeURIComponent);
-  if(!parts.length)dashboard();
+  if(!parts.length){curPlace=t("contents");dashboard();}
   else if(parts[0]==="m")moduleView(parts[1],parts[2]||"lesson");
   else if(parts[0]==="review")reviewView(parts[1]||"due");
   else notFound();
+  if(side)side.sync();
   var h1=app.querySelector("h1");if(h1&&route._n++)focusEl(h1);
   window.scrollTo(0,0);
 }
 route._n=0;
 window.addEventListener("hashchange",route);
 window.addEventListener("storage",function(e){if(e.key===KEY&&e.newValue){try{P=Object.assign(blank(),JSON.parse(e.newValue));}catch(x){}}});
+initSide();
 route();
 })();
 </script>

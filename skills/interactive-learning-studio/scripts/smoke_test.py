@@ -6,7 +6,8 @@ Usage:
 
 Checks: no JavaScript errors, no network requests, every module's lesson renders, the
 first item of each practice tab can be answered, Ask Claude works both as a link out
-(downloaded file) and inline (with a stand-in for the claude.ai runtime), and nothing
+(downloaded file) and inline (with a stand-in for the claude.ai runtime), selecting lesson
+text opens the side chat with that text as its context (both ways too), and nothing
 scrolls sideways on a 380px phone screen.
 With --shots, saves screenshots to look at before delivering.
 Exit 0 = passed, 1 = failed, 3 = Playwright/Chromium not available (skip, not a failure).
@@ -58,6 +59,75 @@ def answer_first_quiz_item(page, url, mid):
     page.wait_for_selector(".feedback .verdict", timeout=3000)
 
 
+def flat(s):
+    return " ".join((s or "").split())
+
+
+def select_lesson_text(page, url, mid):
+    """Open a lesson, select a paragraph the way a learner does (triple-click) and add it to
+    the side chat with the button that appears next to it. Returns the start of the quote."""
+    page.goto(f"{url}#/m/{mid}")
+    el = page.wait_for_selector(".lesson > p, .lesson li, .lesson .callout div, .terms dd", timeout=5000)
+    el.scroll_into_view_if_needed()
+    el.click(click_count=3)
+    page.wait_for_selector(".sel-ask:not([hidden])", timeout=3000)
+    page.click(".sel-ask")
+    page.wait_for_selector(".side:not([hidden]) .side-quote", timeout=3000)
+    quote = flat(page.text_content(".side-quote blockquote"))
+    if not quote or quote[:40] not in flat(el.inner_text()):
+        raise AssertionError(f"side chat quote '{quote[:40]}' is not the selected text")
+    return quote[:40]
+
+
+def check_side_chat(browser, url, mid, problems, shot):
+    # Downloaded file: the side chat collects the selection and links out to Claude.
+    ctx = browser.new_context(viewport={"width": 1200, "height": 900})
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"JavaScript error (side chat): {e}"))
+    page.on("request", lambda r: None if r.url.startswith(LOCAL) else problems.append(f"network request to {r.url}"))
+    snippet = select_lesson_text(page, url, mid)
+    page.fill(".side textarea", "What does this mean?")
+    href = page.get_attribute(".side a.ask-go", "href") or ""
+    q = flat(parse_qs(urlparse(href).query).get("q", [""])[0])
+    if not href.startswith("https://claude.ai/new?q="):
+        problems.append(f"side chat link is '{href[:60]}', expected https://claude.ai/new?q=...")
+    elif "What does this mean?" not in q or snippet not in q:
+        problems.append("side chat link does not carry the question and the selected text")
+    sw = page.evaluate("document.documentElement.scrollWidth")
+    if sw > 1200:
+        problems.append(f"page scrolls sideways with the side chat open ({sw}px wide)")
+    page.goto(f"{url}#/")
+    page.wait_for_selector("h1", timeout=5000)
+    if page.is_hidden(".side") or not page.query_selector(".side-quote"):
+        problems.append("the side chat closed or lost its selected text on another page")
+    shot(page, "side-chat")
+    page.press(".side textarea", "Escape")
+    if not page.is_hidden(".side"):
+        problems.append("Escape did not close the side chat")
+    ctx.close()
+
+    # Inside claude.ai: answers come back in the side chat, about the selected text.
+    ictx = browser.new_context(viewport={"width": 1200, "height": 900})
+    ictx.add_init_script(FAKE_CLAUDE)
+    ip = ictx.new_page()
+    ip.on("pageerror", lambda e: problems.append(f"JavaScript error (side chat inline): {e}"))
+    ip.on("request", lambda r: None if r.url.startswith(LOCAL) else problems.append(f"network request to {r.url}"))
+    snippet = select_lesson_text(ip, url, mid)
+    ip.wait_for_selector(".side .ask-row:not([hidden]) .btn", timeout=3000)
+    ip.click(".side .chip >> nth=0")
+    ip.wait_for_selector(".side .ask-a:not(.is-wait) li", timeout=5000)
+    sent = ip.evaluate("window.__askLog[0]")
+    if not (isinstance(sent, list) and sent and sent[0]["role"] == "user" and sent[-1]["role"] == "user"):
+        problems.append("the side chat sent a malformed conversation")
+    elif snippet not in flat(sent[0]["content"]):
+        problems.append("the side chat did not send the selected text to Claude")
+    shot(ip, "side-chat-inline")
+    ip.click(".side .side-new")
+    if ip.query_selector(".side .ask-q") or ip.query_selector(".side-quote"):
+        problems.append("New chat did not clear the side chat")
+    ictx.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("site")
@@ -70,7 +140,7 @@ def main():
 
     def shot(page, name):
         if a.shots:
-            page.screenshot(path=os.path.join(a.shots, name + ".png"), full_page=True)
+            page.screenshot(path=os.path.join(a.shots, name + ".png"), full_page=True, animations="disabled")
 
     try:
         pw = sync_playwright().start()
@@ -150,8 +220,8 @@ def main():
         page.wait_for_selector(".lesson", state="attached", timeout=5000)
         has_btn = page.query_selector(".lesson-foot .ask-open") is not None
         if not ask_on:
-            if has_btn:
-                problems.append("course.askClaude is false but the lesson shows Ask Claude")
+            if has_btn or page.is_visible("#askBtn"):
+                problems.append("course.askClaude is false but the page shows Ask Claude")
             else:
                 notes.append("Ask Claude is turned off for this course")
         elif not has_btn:
@@ -202,6 +272,12 @@ def main():
                 notes.append("Ask Claude checked inline and as a link")
             except Exception as e:
                 problems.append(f"Ask Claude: {str(e).splitlines()[0]}")
+        if ask_on and has_btn:
+            try:
+                check_side_chat(browser, url, first["id"], problems, shot)
+                notes.append("side chat checked inline and as a link")
+            except Exception as e:
+                problems.append(f"side chat: {str(e).splitlines()[0]}")
 
         mob = browser.new_context(viewport={"width": 380, "height": 800}).new_page()
         mob.on("pageerror", lambda e: problems.append(f"JavaScript error (mobile): {e}"))
@@ -215,6 +291,13 @@ def main():
             if sw > 382:
                 problems.append(f"page scrolls sideways on a phone ({sw}px wide) at '{frag or 'dashboard'}'")
         shot(mob, "mobile-lesson")
+        if ask_on and mob.is_visible("#askBtn"):
+            mob.click("#askBtn")
+            mob.wait_for_selector(".side:not([hidden])", timeout=3000)
+            sw = mob.evaluate("document.documentElement.scrollWidth")
+            if sw > 382:
+                problems.append(f"page scrolls sideways on a phone with the side chat open ({sw}px wide)")
+            shot(mob, "mobile-side-chat")
     finally:
         browser.close()
         pw.stop()

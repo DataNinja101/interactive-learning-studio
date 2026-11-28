@@ -63,6 +63,11 @@ questions can be reviewed before the site is made.
 - **Ask Claude** on every lesson and answered item. In the downloaded file it opens a new
   Claude chat with the question and that item filled in. Published as a claude.ai
   Artifact, Claude answers inside the page. Turn it off with `"askClaude": false`.
+- **Side chat with selected text.** Select any passage (part of a lesson, a quiz option, a
+  flashcard) and choose *Ask Claude* beside it: a chat opens next to the page with that text
+  as its context. Add more passages while it is open; it stays open as you move between
+  pages. The header's *Ask Claude* button opens it too, using the current page when nothing
+  is selected.
 
 ## How it works
 

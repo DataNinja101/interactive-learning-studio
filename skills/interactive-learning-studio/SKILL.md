@@ -10,7 +10,8 @@ no installs) and contains, for every module: a lesson, a quiz, flashcards with s
 repetition, active-recall prompts and matching practice. A dashboard shows what is due
 today, weak spots and progress. Progress is saved in the learner's browser and can be
 exported/imported as a file. Light and dark themes; English or Greek interface.
-Every lesson and answered item has an **Ask Claude** button (see step 7).
+Every lesson and answered item has an **Ask Claude** button, and learners can select any
+text to ask about it in a side chat (see step 7).
 
 The engine is fixed and tested (`assets/template.html`). The work in this skill is the
 **content**: write it as course JSON in the shape described in
@@ -121,12 +122,20 @@ Export/Import progress. Mention any source problems found in step 4.
 **Ask Claude.** Lessons and answered items have an Ask Claude button. In the downloaded
 file it opens a new Claude chat in another tab, with the learner's question and that
 item or lesson filled in, and copies the same text to the clipboard. Nothing is sent
-unless the learner sends it. If the user wants learners to get answers inside the page,
-and your session can publish claude.ai Artifacts, offer to publish the built `.html` as an
-Artifact that declares the `sample` capability (`capabilities: {"sample": {}}`). There,
-answers stream into the page, each viewer allows it once, and answers use the viewer's own
-Claude account. If the user does not want learners to have AI help (for example, for an
-assessment), set `"askClaude": false` in `course` and do not declare `sample`.
+unless the learner sends it. Learners can also select any text on the page (a sentence of
+a lesson, a quiz option, a flashcard) and choose **Ask Claude** beside it, or use the Ask
+Claude button in the header: a side chat opens next to the page with the selected text as
+its context. They can add more passages while it is open, and it stays open as they move
+between pages. With nothing selected, it uses the page they are on. The side chat works
+like the button: a link out in the downloaded file, answers in the page in an Artifact.
+
+If the user wants learners to get answers inside the page, and your session can publish
+claude.ai Artifacts, offer to publish the built `.html` as an Artifact that declares the
+`sample` capability (`capabilities: {"sample": {}}`). There, answers stream into the page,
+each viewer allows it once, and answers use the viewer's own Claude account. If the user
+does not want learners to have AI help (for example, for an assessment), set
+`"askClaude": false` in `course` and do not declare `sample`; that also removes the side
+chat.
 
 Keep the course JSON in the working folder. To change the site later, either edit that
 JSON or extract it from the site (step 1) and rebuild to the same file name.
@@ -142,3 +151,4 @@ JSON or extract it from the site (step 1) and rebuild to the same file name.
 | Interface labels in English for a non-English course | Add translated labels in `course.ui` (`references/ui-strings.md`). |
 | Ask Claude opens a new tab instead of answering in the page | Expected outside claude.ai. In-page answers need the site published as a claude.ai Artifact that declares `sample`. |
 | The "Open in Claude" chat opens with an empty message box | The learner pastes it: the button also copies the question. |
+| No Ask Claude button appears next to selected text | Only course content (lessons, practice items, inline answers) can be selected for the side chat, not the header or footer. With a keyboard, select the text and press the header's Ask Claude button. |

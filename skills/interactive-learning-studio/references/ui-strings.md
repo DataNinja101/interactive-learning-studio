@@ -3,8 +3,9 @@
 The site shows its buttons and messages in English, or in Greek when `course.language` starts with `el`.
 For any other language, translate the labels below and put them in `course.ui` (same keys). Missing keys fall back to English.
 Keep `{placeholders}` exactly as written. `sc` is a list of four keyboard-shortcut lines, and
-the three `askSuggest…` keys are lists of three suggested questions. The suggestions and
-`askIntro` are words the learner sends to Claude, so write them as the learner would.
+the four `askSuggest…` keys are lists of three suggested questions. The suggestions,
+`askIntro` and `askSelHeading` are words the learner sends to Claude, so write them as the
+learner would.
 
 | Key | English |
 |-----|---------|
@@ -131,3 +132,13 @@ the three `askSuggest…` keys are lists of three suggested questions. The sugge
 | `askSuggestQuiz` | Why is this the right answer? / Explain it more simply / Give me a similar question |
 | `askSuggestItem` | Explain this more simply / Give me an example / How can I remember this? |
 | `askSuggestLesson` | Summarise this lesson / Explain the hardest part simply / Ask me a question to check I understand |
+| `askSelAdd` | Add to chat |
+| `askSelected` | Selected text |
+| `askSelHint` | Select text anywhere on the page to ask about it. Until you do, Claude sees the page you are on. |
+| `askSelMore` | Select more text on the page to add it here. |
+| `askSelMax` | You can add up to {n} passages. Remove one to add another. |
+| `askSelDup` | That text is already in the chat. |
+| `askRemove` | Remove this passage |
+| `askNew` | New chat |
+| `askSelHeading` | Text I selected on the page |
+| `askSuggestSel` | Explain this more simply / Give me an example / Ask me a question about this |
